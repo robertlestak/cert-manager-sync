@@ -719,7 +719,8 @@ The operator can be deployed as-is with no additional configuration. However, yo
 ```bash
 DISABLED_NAMESPACES= # csv of namespaces to ignore. default is empty (all namespaces are watched)
 ENABLED_NAMESPACES= # csv of namespaces to watch. default is empty (all namespaces are watched)
-SECRET_TYPE_FILTER= # Only watch secrets of this type, filtered server-side to reduce memory in clusters with many secrets. e.g. kubernetes.io/tls. default is empty (all secret types are watched)
+SECRET_TYPE_FILTER= # Only watch secrets of this type, filtered server-side to reduce memory in clusters with many secrets. e.g. kubernetes.io/tls. default is empty or "none" (all secret types are watched). Secrets of other types become invisible to the operator; see "Filtering secrets by type" below. The default is expected to become kubernetes.io/tls in a future major release
+SECRET_TYPE_FILTER_STRICT=false # When "true" and SECRET_TYPE_FILTER is set, exit non-zero at startup if any secret the filter hides carries the operator finalizer or sync annotations, instead of only warning. See "Filtering secrets by type" below.
 SECRETS_NAMESPACE= # DEPRECATED, replaced by ENABLED_NAMESPACES. Namespace to look for secrets in. overrides ENABLED_NAMESPACES if set
 OPERATOR_NAME=cert-manager-sync.lestak.sh # Operator name. use for white-labeling
 LOG_LEVEL=info # Log level. trace, debug, info, warn, error, fatal
@@ -747,6 +748,8 @@ config:
   secretsNamespace: ""
   disabledNamespaces: ""
   enabledNamespaces: ""
+  secretTypeFilter: ""
+  secretTypeFilterStrict: "false"
   logLevel: "info"
   logFormat: "json"
   disableCache: "false"
@@ -769,6 +772,19 @@ leaderElection:
   renewDeadline: 10s
   retryPeriod: 2s
 ```
+
+#### Filtering secrets by type
+
+In clusters with many secrets, `SECRET_TYPE_FILTER=kubernetes.io/tls` cuts the operator's memory use sharply: the API server only sends it secrets of that type, so all others are never cached. Unset, empty or `none` watches every secret, as before.
+
+The operator does not otherwise check a secret's type. An `Opaque` secret (from external-secrets, sealed-secrets, or created by hand) with `tls.crt`/`tls.key` and the sync annotations is synced just like a cert-manager one. Once the filter hides such a secret:
+
+- **Renewals silently stop syncing.** The operator never sees the secret again, so the remote store keeps the old certificate until it expires. Nothing errors or logs.
+- **Deletes hang.** If the secret already carries the operator's finalizer (`cert-manager-sync.lestak.sh/cleanup`, or `<OPERATOR_NAME>/cleanup`, added when the delete policy is `delete`), deleting it leaves it `Terminating` forever. A secret's type is immutable, so the only fix is removing the finalizer by hand.
+
+So when the filter is set, the operator (the leader, under leader election) runs a one-time check at startup. It pages through the secrets that are _not_ of the filtered type, 500 at a time, in the namespaces it watches (`ENABLED_NAMESPACES`, `DISABLED_NAMESPACES`, `SECRETS_NAMESPACE`), and logs a warning naming the namespace, name and type of each one that carries the finalizer (its deletion will hang) or would be synced (its renewals will stop), followed by a count. With `SECRET_TYPE_FILTER_STRICT=true` it exits non-zero instead of starting when any are found. If the check itself fails (an RBAC or API error), it logs a warning and the operator starts anyway, in strict mode too.
+
+The default of `SECRET_TYPE_FILTER` is expected to become `kubernetes.io/tls` in a future major release. If you sync secrets of any other type, set `SECRET_TYPE_FILTER=none` explicitly, or migrate those secrets to `kubernetes.io/tls`.
 
 ## High Availability
 

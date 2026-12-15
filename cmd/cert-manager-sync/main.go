@@ -64,11 +64,19 @@ func runController(ctx context.Context) {
 			"fn": "runController",
 		},
 	)
+	secretType := os.Getenv("SECRET_TYPE_FILTER")
+	// Runs here rather than in main so that, under leader election, only the
+	// leader pages through the cluster's secrets.
+	if err := checkSecretTypeFilter(ctx, l, state.KubeClient, secretType,
+		os.Getenv("SECRET_TYPE_FILTER_STRICT") == "true", secretTypeCheckPageSize); err != nil {
+		l.WithError(err).Fatal("refusing to start")
+	}
+
 	l.Info("starting secret informer")
 	factory := informers.NewSharedInformerFactoryWithOptions(
 		state.KubeClient,
 		30*time.Second,
-		informers.WithTweakListOptions(secretListOptions(os.Getenv("SECRET_TYPE_FILTER"))),
+		informers.WithTweakListOptions(secretListOptions(secretType)),
 	)
 	secretInformer := factory.Core().V1().Secrets().Informer()
 

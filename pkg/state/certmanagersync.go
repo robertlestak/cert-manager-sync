@@ -279,6 +279,13 @@ func namespaceEnabled(n string) bool {
 	return true
 }
 
+// NamespaceWatched reports whether secrets in namespace n are in the
+// operator's scope, honouring DISABLED_NAMESPACES, ENABLED_NAMESPACES and the
+// deprecated SECRETS_NAMESPACE.
+func NamespaceWatched(n string) bool {
+	return !namespaceDisabled(n) && namespaceEnabled(n)
+}
+
 func SecretWatched(s *corev1.Secret) bool {
 	l := log.WithFields(
 		log.Fields{
@@ -291,12 +298,8 @@ func SecretWatched(s *corev1.Secret) bool {
 		l.Trace("enabled not true")
 		return false
 	}
-	if namespaceDisabled(s.Namespace) {
-		l.Debug("namespace disabled")
-		return false
-	}
-	if !namespaceEnabled(s.Namespace) {
-		l.Debug("namespace not enabled")
+	if !NamespaceWatched(s.Namespace) {
+		l.Debug("namespace not watched")
 		return false
 	}
 	if len(s.Data["tls.crt"]) == 0 || len(s.Data["tls.key"]) == 0 {

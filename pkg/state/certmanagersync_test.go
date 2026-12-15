@@ -431,3 +431,33 @@ func TestNamespaceEnabledEnabledSingleSecretsNamespace(t *testing.T) {
 		})
 	}
 }
+
+func TestNamespaceWatched(t *testing.T) {
+	t.Setenv("SECRETS_NAMESPACE", "")
+	t.Setenv("ENABLED_NAMESPACES", "")
+	t.Setenv("DISABLED_NAMESPACES", "")
+	if !NamespaceWatched("any") {
+		t.Error("NamespaceWatched() with no scoping = false, want true")
+	}
+
+	t.Setenv("ENABLED_NAMESPACES", "a,b")
+	t.Setenv("DISABLED_NAMESPACES", "b")
+	tests := []struct {
+		ns       string
+		expected bool
+	}{
+		{ns: "a", expected: true},
+		{ns: "b", expected: false},
+		{ns: "c", expected: false},
+	}
+	for _, tt := range tests {
+		if got := NamespaceWatched(tt.ns); got != tt.expected {
+			t.Errorf("NamespaceWatched(%q) = %v, want %v", tt.ns, got, tt.expected)
+		}
+	}
+
+	t.Setenv("SECRETS_NAMESPACE", "c")
+	if !NamespaceWatched("c") || NamespaceWatched("a") {
+		t.Error("NamespaceWatched() should only allow SECRETS_NAMESPACE when it is set")
+	}
+}

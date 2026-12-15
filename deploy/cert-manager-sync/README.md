@@ -25,7 +25,8 @@ A Helm chart for cert-manager-sync
 | config.logLevel | string | `"info"` |  |
 | config.maxDeleteAttempts | string | `"10"` | Maximum failed delete attempts before the operator gives up. `"0"` means retry forever. |
 | config.operatorName | string | `"cert-manager-sync.lestak.sh"` |  |
-| config.secretTypeFilter | string | `""` | Only watch secrets of this type (e.g. `kubernetes.io/tls`), filtered server-side. Empty watches all secret types. |
+| config.secretTypeFilter | string | `""` | Only watch secrets of this type (e.g. `kubernetes.io/tls`), filtered server-side to cut memory use. Empty or `"none"` watches all secret types. Secrets of any other type are invisible to the operator: their renewals silently stop syncing, and deleting one that carries the operator finalizer hangs (Terminating forever) until the finalizer is removed by hand. When set, the operator logs a warning at startup for each such secret. The default is expected to become `kubernetes.io/tls` in a future major release; if you sync other secret types (e.g. `Opaque` from external-secrets or sealed-secrets), set this to `"none"` explicitly or migrate those secrets to `kubernetes.io/tls`. |
+| config.secretTypeFilterStrict | string | `"false"` | When `"true"` and `secretTypeFilter` is set, exit non-zero at startup if any secret of another type carries the operator finalizer or sync annotations, instead of only warning. A failure of the check itself (RBAC or API error) only logs a warning. |
 | config.secretsNamespace | string | `""` |  |
 | env | list | `[]` |  |
 | fullnameOverride | string | `""` |  |

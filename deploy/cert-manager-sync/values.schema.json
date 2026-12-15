@@ -57,6 +57,9 @@
         "secretTypeFilter": {
           "type": "string"
         },
+        "secretTypeFilterStrict": {
+          "type": "string"
+        },
         "logFormat": {
           "type": "string"
         },
