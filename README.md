@@ -719,6 +719,7 @@ The operator can be deployed as-is with no additional configuration. However, yo
 ```bash
 DISABLED_NAMESPACES= # csv of namespaces to ignore. default is empty (all namespaces are watched)
 ENABLED_NAMESPACES= # csv of namespaces to watch. default is empty (all namespaces are watched)
+SECRET_TYPE_FILTER= # Only watch secrets of this type, filtered server-side to reduce memory in clusters with many secrets. e.g. kubernetes.io/tls. default is empty (all secret types are watched)
 SECRETS_NAMESPACE= # DEPRECATED, replaced by ENABLED_NAMESPACES. Namespace to look for secrets in. overrides ENABLED_NAMESPACES if set
 OPERATOR_NAME=cert-manager-sync.lestak.sh # Operator name. use for white-labeling
 LOG_LEVEL=info # Log level. trace, debug, info, warn, error, fatal

@@ -55,6 +55,8 @@ spec:
             value: "{{ .Values.config.disabledNamespaces }}"
           - name: ENABLED_NAMESPACES
             value: "{{ .Values.config.enabledNamespaces }}"
+          - name: SECRET_TYPE_FILTER
+            value: "{{ .Values.config.secretTypeFilter }}"
           - name: LOG_LEVEL
             value: "{{ .Values.config.logLevel }}"
           - name: LOG_FORMAT
