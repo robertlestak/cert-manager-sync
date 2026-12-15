@@ -19,6 +19,7 @@ config:
   secretsNamespace: ""
   disabledNamespaces: ""
   enabledNamespaces: ""
+  secretTypeFilter: ""
   logLevel: "info"
   logFormat: "json"
   disableCache: "false"

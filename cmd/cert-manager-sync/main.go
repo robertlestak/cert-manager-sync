@@ -14,6 +14,7 @@ import (
 	log "github.com/sirupsen/logrus"
 	_ "golang.org/x/crypto/x509roots/fallback" // Embeds x509root certificates into the binary
 	v1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/informers"
 	"k8s.io/client-go/tools/cache"
 )
@@ -39,6 +40,19 @@ func init() {
 	}
 }
 
+// secretListOptions returns a list/watch tweak that restricts the informer to
+// secrets of the given type (e.g. kubernetes.io/tls). The filter is applied
+// server-side, so other secrets are never sent to or cached by the operator.
+// An empty value or "none" keeps the default behaviour of watching all secrets.
+func secretListOptions(secretType string) func(*metav1.ListOptions) {
+	if secretType == "" || secretType == "none" {
+		return func(*metav1.ListOptions) {}
+	}
+	return func(o *metav1.ListOptions) {
+		o.FieldSelector = "type=" + secretType
+	}
+}
+
 // runController starts the secret informer and blocks until ctx is cancelled.
 //
 // Under leader election this is the OnStartedLeading callback, and ctx is
@@ -51,7 +65,11 @@ func runController(ctx context.Context) {
 		},
 	)
 	l.Info("starting secret informer")
-	factory := informers.NewSharedInformerFactory(state.KubeClient, 30*time.Second)
+	factory := informers.NewSharedInformerFactoryWithOptions(
+		state.KubeClient,
+		30*time.Second,
+		informers.WithTweakListOptions(secretListOptions(os.Getenv("SECRET_TYPE_FILTER"))),
+	)
 	secretInformer := factory.Core().V1().Secrets().Informer()
 
 	if _, err := secretInformer.AddEventHandler(cache.ResourceEventHandlerFuncs{

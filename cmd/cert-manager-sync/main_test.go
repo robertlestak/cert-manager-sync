@@ -242,3 +242,22 @@ func assertErr(s string) error { return sentinelErr(s) }
 func TestSentinel(t *testing.T) {
 	require.Equal(t, "x", sentinelErr("x").Error())
 }
+
+func TestSecretListOptions(t *testing.T) {
+	tests := []struct {
+		name       string
+		secretType string
+		want       string
+	}{
+		{"unset watches all secrets", "", ""},
+		{"none watches all secrets", "none", ""},
+		{"tls", "kubernetes.io/tls", "type=kubernetes.io/tls"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			opts := metav1.ListOptions{}
+			secretListOptions(tt.secretType)(&opts)
+			assert.Equal(t, tt.want, opts.FieldSelector)
+		})
+	}
+}

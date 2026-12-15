@@ -54,6 +54,9 @@
         "enabledNamespaces": {
           "type": "string"
         },
+        "secretTypeFilter": {
+          "type": "string"
+        },
         "logFormat": {
           "type": "string"
         },

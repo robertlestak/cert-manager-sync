@@ -25,6 +25,7 @@ A Helm chart for cert-manager-sync
 | config.logLevel | string | `"info"` |  |
 | config.maxDeleteAttempts | string | `"10"` | Maximum failed delete attempts before the operator gives up. `"0"` means retry forever. |
 | config.operatorName | string | `"cert-manager-sync.lestak.sh"` |  |
+| config.secretTypeFilter | string | `""` | Only watch secrets of this type (e.g. `kubernetes.io/tls`), filtered server-side. Empty watches all secret types. |
 | config.secretsNamespace | string | `""` |  |
 | env | list | `[]` |  |
 | fullnameOverride | string | `""` |  |
